@@ -3,13 +3,55 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --primary-50: #eff6ff;
+  --primary-100: #dbeafe;
+  --primary-200: #bfdbfe;
+  --primary-300: #93c5fd;
+  --primary-400: #60a5fa;
+  --primary-500: #2563eb;
+  --primary-600: #1d4ed8;
+  --primary-700: #1e40af;
+  --primary-800: #1e3a8a;
+  --primary-900: #1e3a8a;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Primary color utilities */
+.bg-primary-500 {
+  background-color: var(--primary-500) !important;
+}
+
+.bg-primary-600 {
+  background-color: var(--primary-600) !important;
+}
+
+.hover\:bg-primary-600:hover {
+  background-color: var(--primary-600) !important;
+}
+
+.border-primary-500 {
+  border-color: var(--primary-500) !important;
+}
+
+.text-primary-500 {
+  color: var(--primary-500) !important;
+}
+
+.focus\:border-primary-500:focus {
+  border-color: var(--primary-500) !important;
+}
+
+.focus\:ring-primary-500\/15:focus {
+  --tw-ring-color: rgba(37, 99, 235, 0.15) !important;
+}
+
+/* Background utilities */
+.bg-body {
+  background-color: #f5f7fc;
+}
+
+.shadow-card {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 @media (prefers-color-scheme: dark) {

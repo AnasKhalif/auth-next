@@ -1,0 +1,314 @@
+import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
+import Layout from "../components/Layout";
+import axios from "axios";
+
+export default function Rooms() {
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    total_data: 0,
+    total_page: 0,
+  });
+  const [filters, setFilters] = useState({
+    q: "",
+    page: 1,
+    limit: 10,
+  });
+  const router = useRouter();
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    fetchRooms();
+  }, [filters]);
+
+  const fetchRooms = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const params = new URLSearchParams();
+
+      Object.keys(filters).forEach((key) => {
+        if (filters[key]) {
+          params.append(key, filters[key]);
+        }
+      });
+
+      const response = await axios.get(`/api/rooms?${params}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.data.code === 0) {
+        setRooms(response.data.data);
+        setPagination(response.data.pageInfo);
+      }
+    } catch (error) {
+      console.error("Error fetching rooms:", error);
+      if (error.response?.status === 401) {
+        router.push("/login");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearch = (e) => {
+    setFilters({
+      ...filters,
+      q: e.target.value,
+      page: 1,
+    });
+  };
+
+  const handlePageChange = (page) => {
+    setFilters({
+      ...filters,
+      page: page,
+    });
+  };
+
+  const getStatusBadge = (status) => {
+    return (
+      <span
+        className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
+          status === "ACTIVE"
+            ? "bg-green-100 text-green-800"
+            : "bg-red-100 text-red-800"
+        }`}
+      >
+        {status}
+      </span>
+    );
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  };
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto mb-4"></div>
+            <p className="text-slate-600">Loading...</p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout title="Ruangan">
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-[22px] md:text-[28px] leading-[30px] md:leading-[36px] font-semibold tracking-normal text-slate-800">
+            Ruangan
+          </h1>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-card p-4">
+          {/* Search */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+            <h2 className="text-[15px] font-medium text-slate-800">
+              Daftar Ruangan
+            </h2>
+            <div className="relative">
+              <svg
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m16.5 16.5 4 4"
+                />
+              </svg>
+              <input
+                type="text"
+                placeholder="Cari ruangan..."
+                value={filters.q}
+                onChange={handleSearch}
+                className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="overflow-x-auto">
+            <table className="custom-table w-full min-w-[600px]">
+              <thead className="bg-[#E3E7F4]">
+                <tr>
+                  <th className="rounded-tl-lg">Nama Ruangan</th>
+                  <th>Kode</th>
+                  <th>Status</th>
+                  <th>Corporate</th>
+                  <th className="rounded-tr-lg">Created At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rooms.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="text-center py-8 text-slate-500">
+                      Tidak ada data ruangan
+                    </td>
+                  </tr>
+                ) : (
+                  rooms.map((room) => (
+                    <tr key={room.room_id}>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-primary-100 flex items-center justify-center">
+                            <svg
+                              className="w-5 h-5 text-primary-600"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2-2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                              />
+                            </svg>
+                          </div>
+                          <div>
+                            <div className="font-medium text-slate-800">
+                              {room.name}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              {room.room_id}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="inline-block px-2 py-1 bg-slate-100 text-slate-700 rounded text-xs font-medium">
+                          {room.code}
+                        </span>
+                      </td>
+                      <td>{getStatusBadge(room.status)}</td>
+                      <td>
+                        <div>
+                          <div className="font-medium text-slate-800">
+                            {room.corporates?.name || "-"}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {room.corporates?.code || "-"}
+                          </div>
+                        </div>
+                      </td>
+                      <td>{formatDate(room.created_at)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {pagination.total_page > 1 && (
+            <div className="flex flex-wrap gap-1 items-center justify-end px-2 sm:px-5 py-5 border-t border-slate-100">
+              <button
+                onClick={() => handlePageChange(pagination.page - 1)}
+                disabled={pagination.page === 1}
+                className="h-8 w-8 flex items-center justify-center rounded-md text-slate-400 border border-slate-200 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m15 6-6 6 6 6"
+                  />
+                </svg>
+              </button>
+
+              {Array.from(
+                { length: pagination.total_page },
+                (_, i) => i + 1
+              ).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`h-8 min-w-8 px-3 rounded-md text-[12px] font-medium border ${
+                    pagination.page === page
+                      ? "text-white bg-primary-500 border-primary-500"
+                      : "text-slate-600 bg-white border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+
+              <button
+                onClick={() => handlePageChange(pagination.page + 1)}
+                disabled={pagination.page === pagination.total_page}
+                className="h-8 w-8 flex items-center justify-center rounded-md text-slate-600 border border-slate-200 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m9 6 6 6-6 6"
+                  />
+                </svg>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <style jsx>{`
+        .custom-table th {
+          background-color: transparent;
+          text-align: left;
+          font-size: 11px;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          font-weight: 600;
+          padding: 12px 16px;
+          border-bottom: 1px solid #e2e8f0;
+        }
+        .custom-table td {
+          padding: 12px 16px;
+          border-bottom: 1px solid #f1f5f9;
+          font-size: 13px;
+          background-color: #f6f8fc;
+        }
+        .custom-table tbody tr:hover {
+          background-color: #f8fafc;
+        }
+        .custom-table tbody tr:hover td {
+          background-color: #f8fafc;
+        }
+      `}</style>
+    </Layout>
+  );
+}
